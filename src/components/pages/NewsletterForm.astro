@@ -1,14 +1,16 @@
 ---
-// No subscription backend is connected. Real routes offer contact; demos validate locally only.
+// Real routes link to the newsletter page; demos still validate locally only.
+import { newsletterFormUrl } from '../../lib/newsletter';
 interface Props { id?: string; demo?: boolean }
 const { id = 'nl', demo = false } = Astro.props;
+const available = !demo && !!newsletterFormUrl();
 ---
 <section class="nl" aria-labelledby={`${id}-title`} data-nl={demo ? '' : undefined}>
  <div class="nl-intro">
   <svg width="56" height="56" viewBox="0 0 56 56" fill="none" aria-hidden="true"><rect x="6" y="13" width="44" height="30" rx="5" fill="#fff" stroke="#172736" stroke-width="2.5"/><path d="m8 16 20 15 20-15" stroke="#172736" stroke-width="2.5" stroke-linejoin="round"/><circle cx="46" cy="14" r="8" fill="#ef4337"/></svg>
   <div>
    <h2 id={`${id}-title`}>{demo ? 'Rep les notícies de TRANA' : 'Vols rebre les novetats de TRANA?'}</h2>
-   <p>{demo ? 'Activitats, tallers i convocatòries, al teu correu.' : 'De moment no et pots subscriure des del web. Escriu-nos i t’expliquem com rebre les novetats.'}</p>
+   <p>{demo || available ? 'Activitats, tallers i convocatòries, al teu correu.' : 'Consulta com rebre les novetats o contacta amb TRANA.'}</p>
    {demo && <p>Demostració: no s’envien dades ni correus i no es crea cap subscripció.</p>}
   </div>
  </div>
@@ -30,7 +32,7 @@ const { id = 'nl', demo = false } = Astro.props;
   <h3>Demostració completada</h3>
   <p>No s’ha enviat cap dada ni cap correu i no s’ha creat cap subscripció. El correu introduït, <strong data-nl-email></strong>, només s’ha fet servir en aquesta demostració local.</p>
  </div></> : <div class="nl-done">
-  <p><a class="pill pill-ink" href="mailto:info@tranandorra.org?subject=Butllet%C3%AD%20de%20TRANA">Escriu-nos sobre el butlletí</a></p>
+  <p><a class="pill pill-ink" href="/alta-al-butlleti-de-noticies/">{available ? 'Subscriu-te al butlletí' : 'Com rebre el butlletí'}</a></p>
   <p>info@tranandorra.org</p>
  </div>}
 </section>

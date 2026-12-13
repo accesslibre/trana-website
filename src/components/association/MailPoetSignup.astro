@@ -1,0 +1,77 @@
+---
+import type { NewsletterState } from '../../lib/newsletter';
+interface Props { state: NewsletterState }
+const { state } = Astro.props;
+---
+<section class="newsletter-signup" aria-labelledby="newsletter-title" data-newsletter data-form-url={state.kind === 'embed' ? state.url : undefined}>
+ {state.kind === 'disabled' ? <>
+  <h2 id="newsletter-title">La subscripció des del web encara no està activada</h2>
+  <p>Pots consultar les notícies o contactar amb TRANA per saber com rebre les novetats.</p>
+ </> : <>
+  <h2 id="newsletter-title">Rep el butlletí de TRANA</h2>
+  <ol>
+   <li>Omple el formulari oficial del butlletí.</li>
+   <li>Obre el correu de confirmació que rebràs. Revisa també el correu brossa.</li>
+   <li>Confirma la subscripció amb l’enllaç del correu. Sense aquest pas, l’alta queda pendent.</li>
+  </ol>
+  <p>MailPoet gestiona les dades i la subscripció al web de TRANA.</p>
+  {state.kind === 'embed' ? <>
+   <p>El formulari extern només es carrega quan prems el botó. El teu navegador es connectarà al web de TRANA per mostrar-lo.</p>
+   <p><button class="pill pill-ink" type="button" hidden data-newsletter-open aria-expanded="false" aria-controls="newsletter-frame-region">Mostra el formulari de subscripció</button></p>
+  </> : state.kind === 'unavailable' ? <p role="note">No s’ha pogut comprovar el formulari en preparar aquesta pàgina. Pots provar d’obrir el formulari oficial o contactar amb TRANA.</p>
+   : <p>Per completar l’alta, obre el formulari oficial en la seva pròpia pàgina.</p>}
+  <p><a class="pg-arrow" data-newsletter-direct href={state.url} rel="noreferrer">Obre el formulari oficial del butlletí en una pàgina completa</a></p>
+  {state.kind === 'embed' && <>
+   <noscript><p>Obre el formulari amb l’enllaç anterior. No cal JavaScript en aquesta pàgina per accedir-hi.</p></noscript>
+   <p><a href="#newsletter-contact">Continua amb les alternatives de contacte</a></p>
+   <p role="status" aria-live="polite" data-newsletter-status></p>
+   <div id="newsletter-frame-region" hidden data-newsletter-frame-region></div>
+  </>}
+  <p>Si el formulari no es veu bé o no funciona amb el teu navegador o tecnologia de suport, utilitza l’enllaç a la pàgina completa.</p>
+  <p>Si ja reps el butlletí, utilitza els enllaços dels correus per gestionar la subscripció. Aquesta alta és només per al butlletí i no et dona d’alta com a soci.</p>
+ </>}
+</section>
+
+<style>
+ .newsletter-signup{display:grid;gap:16px}
+ .newsletter-signup ol{padding-left:24px;display:grid;gap:8px}
+ .newsletter-signup button{white-space:normal;text-align:left}
+ .newsletter-signup :global(iframe){display:block;width:100%;height:40rem;border:0;background:#fff}
+</style>
+
+<script>
+ for (const box of document.querySelectorAll<HTMLElement>('[data-newsletter][data-form-url]')) {
+  const button = box.querySelector<HTMLButtonElement>('[data-newsletter-open]')!;
+  const region = box.querySelector<HTMLElement>('[data-newsletter-frame-region]')!;
+  const status = box.querySelector<HTMLElement>('[data-newsletter-status]')!;
+  const direct = box.querySelector<HTMLAnchorElement>('[data-newsletter-direct]')!;
+  let frame: HTMLIFrameElement | undefined;
+  button.hidden = false;
+  button.addEventListener('click', () => {
+   if (frame) { frame.focus(); return; }
+   frame = document.createElement('iframe');
+   frame.title = 'Formulari oficial de subscripció al butlletí de TRANA, gestionat per MailPoet';
+   frame.referrerPolicy = 'no-referrer';
+   frame.setAttribute('sandbox', 'allow-forms allow-scripts allow-same-origin');
+   frame.tabIndex = 0;
+   const slow = window.setTimeout(() => {
+    status.textContent = 'Si el formulari encara no es mostra, obre la pàgina completa amb l’enllaç anterior.';
+   }, 12_000);
+   frame.addEventListener('load', () => { window.clearTimeout(slow); status.textContent = 'Si no veus el formulari o no funciona, utilitza l’enllaç a la pàgina completa.'; });
+   frame.addEventListener('error', () => {
+    window.clearTimeout(slow); region.hidden = true;
+    button.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    status.textContent = 'No s’ha pogut carregar el formulari aquí. Prova l’enllaç a la pàgina completa o contacta amb TRANA.';
+    direct.focus();
+   });
+   frame.src = box.dataset.formUrl!;
+   region.hidden = false;
+   region.append(frame);
+   button.setAttribute('aria-expanded', 'true');
+   button.textContent = 'Vés al formulari de subscripció';
+   status.textContent = 'Carregant el formulari extern. També el pots obrir amb l’enllaç a la pàgina completa.';
+   // Keep focus on the trigger; normal Tab order offers the direct link and skip before the external frame.
+  });
+ }
+</script>
