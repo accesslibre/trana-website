@@ -5,6 +5,6 @@ const { items, inline = false } = Astro.props;
 <nav class:list={['pg-crumbs', { 'pg-wrap': !inline }]} aria-label="Ets aquí">
  <ol>
   <li><a href="/">Inici</a></li>
-  {items.map((item) => <li>{item.href ? <a href={item.href}>{item.label}</a> : <span aria-current="page">{item.label}</span>}</li>)}
+  {items.map((item, index) => <li>{item.href ? <a href={item.href}>{item.label}</a> : <span aria-current={index === items.length - 1 ? 'page' : undefined}>{item.label}</span>}</li>)}
  </ol>
 </nav>
