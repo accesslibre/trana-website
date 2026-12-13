@@ -28,24 +28,45 @@ export function newsletterFormUrl(env: Config = configuration()): string | undef
 }
 
 function hasNewsletterForm(source: string): boolean {
-  let inside = false, email = false, submit = false, found = false;
+  const voidTags = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+  const ancestors: { tag: string; excluded: boolean }[] = [];
+  let current: { ids: string[]; email: boolean; submit: boolean } | undefined;
+  let found = false;
   sanitizeHtml(source, {
     allowedTags: [], allowedAttributes: {},
     onOpenTag(tag, attrs) {
+      const excluded = !!ancestors.at(-1)?.excluded || 'hidden' in attrs || 'disabled' in attrs
+        || attrs['aria-hidden']?.toLowerCase() === 'true' || attrs['aria-disabled']?.toLowerCase() === 'true'
+        || (attrs.class ?? '').split(/\s+/u).includes('mailpoet_hp_email_label')
+        || /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse))\b/iu.test(attrs.style ?? '');
+      if (!voidTags.has(tag)) ancestors.push({ tag, excluded });
       if (tag === 'form') {
-        inside = attrs.method?.toLowerCase() === 'post' && (attrs.class ?? '').split(/\s+/u).includes('mailpoet_form_iframe');
-        email = submit = false;
-        if (inside) {
-          try { inside = new URL(attrs.action || MAILPOET_NEWSLETTER_URL, MAILPOET_NEWSLETTER_URL).origin === new URL(MAILPOET_NEWSLETTER_URL).origin; }
-          catch { inside = false; }
+        current = undefined;
+        if (!excluded && attrs.method?.toLowerCase() === 'post' && (attrs.class ?? '').split(/\s+/u).includes('mailpoet_form_iframe')) {
+          try {
+            const action = new URL(attrs.action || MAILPOET_NEWSLETTER_URL, MAILPOET_NEWSLETTER_URL);
+            if (action.origin === new URL(MAILPOET_NEWSLETTER_URL).origin && !action.username && !action.password) {
+              current = { ids: [], email: false, submit: false };
+            }
+          } catch { /* Not a usable form. */ }
         }
       }
-      if (!inside || 'disabled' in attrs) return;
-      if (tag === 'input' && attrs.type?.toLowerCase() === 'email') email = true;
-      if ((tag === 'input' && attrs.type?.toLowerCase() === 'submit') || (tag === 'button' && (!attrs.type || attrs.type.toLowerCase() === 'submit'))) submit = true;
+      if (!current) return;
+      const type = attrs.type?.toLowerCase();
+      // The public form identifier is inspected only; no hidden field is rendered or submitted by Astro.
+      if (tag === 'input' && type === 'hidden' && attrs.name === 'data[form_id]' && !('disabled' in attrs)) current.ids.push(attrs.value ?? '');
+      if (excluded) return;
+      if (tag === 'input' && type === 'email' && attrs.name?.trim() && attrs.name !== 'data[email]'
+        && attrs['data-automation-id'] === 'form_email' && !('readonly' in attrs)) current.email = true;
+      if ((tag === 'input' && type === 'submit') || (tag === 'button' && (!type || type === 'submit'))) current.submit = true;
     },
     onCloseTag(tag) {
-      if (tag === 'form') { found ||= inside && email && submit; inside = false; }
+      if (tag === 'form') {
+        found ||= !!current && current.ids.length === 1 && current.ids[0] === '2' && current.email && current.submit;
+        current = undefined;
+      }
+      const index = ancestors.findLastIndex(entry => entry.tag === tag);
+      if (index >= 0) ancestors.length = index;
     },
   });
   return found;

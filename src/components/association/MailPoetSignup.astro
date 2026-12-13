@@ -3,7 +3,7 @@ import type { NewsletterState } from '../../lib/newsletter';
 interface Props { state: NewsletterState }
 const { state } = Astro.props;
 ---
-<section class="newsletter-signup" aria-labelledby="newsletter-title" data-newsletter data-form-url={state.kind === 'embed' ? state.url : undefined}>
+<section class="newsletter-signup" aria-labelledby="newsletter-title" data-newsletter data-newsletter-state={state.kind} data-form-url={state.kind === 'embed' ? state.url : undefined}>
  {state.kind === 'disabled' ? <>
   <h2 id="newsletter-title">La subscripció des del web encara no està activada</h2>
   <p>Pots consultar les notícies o contactar amb TRANA per saber com rebre les novetats.</p>
@@ -21,15 +21,15 @@ const { state } = Astro.props;
   </> : state.kind === 'unavailable' ? <p role="note">No s’ha pogut comprovar el formulari en preparar aquesta pàgina. Pots provar d’obrir el formulari oficial o contactar amb TRANA.</p>
    : <p>Per completar l’alta, obre el formulari oficial en la seva pròpia pàgina.</p>}
   <p><a class="pg-arrow" data-newsletter-direct href={state.url} rel="noreferrer">Obre el formulari oficial del butlletí en una pàgina completa</a></p>
-  {state.kind === 'embed' && <>
-   <noscript><p>Obre el formulari amb l’enllaç anterior. No cal JavaScript en aquesta pàgina per accedir-hi.</p></noscript>
-   <p><a href="#newsletter-contact">Continua amb les alternatives de contacte</a></p>
-   <p role="status" aria-live="polite" data-newsletter-status></p>
-   <div id="newsletter-frame-region" hidden data-newsletter-frame-region></div>
-  </>}
   <p>Si el formulari no es veu bé o no funciona amb el teu navegador o tecnologia de suport, utilitza l’enllaç a la pàgina completa.</p>
-  <p>Si ja reps el butlletí, utilitza els enllaços dels correus per gestionar la subscripció. Aquesta alta és només per al butlletí i no et dona d’alta com a soci.</p>
  </>}
+ <p><a href="#contacte" data-newsletter-help>Necessites ajuda? Ves al contacte de TRANA al peu de pàgina</a></p>
+ {state.kind === 'embed' && <>
+  <noscript><p>Obre el formulari amb l’enllaç anterior. No cal JavaScript en aquesta pàgina per accedir-hi.</p></noscript>
+  <p role="status" aria-live="polite" data-newsletter-status></p>
+  <div id="newsletter-frame-region" hidden data-newsletter-frame-region></div>
+ </>}
+ {state.kind !== 'disabled' && <p>Si ja reps el butlletí, utilitza els enllaços dels correus per gestionar la subscripció. Aquesta alta és només per al butlletí i no et dona d’alta com a soci.</p>}
 </section>
 
 <style>
@@ -40,7 +40,16 @@ const { state } = Astro.props;
 </style>
 
 <script>
- for (const box of document.querySelectorAll<HTMLElement>('[data-newsletter][data-form-url]')) {
+ for (const box of document.querySelectorAll<HTMLElement>('[data-newsletter]')) {
+  box.querySelector<HTMLAnchorElement>('[data-newsletter-help]')!.addEventListener('click', (event) => {
+   const phone = document.querySelector<HTMLAnchorElement>('#contacte a[href^="tel:"]');
+   if (!phone) return; // The native fragment link remains the fallback.
+   event.preventDefault();
+   history.pushState(null, '', '#contacte');
+   phone.focus();
+   phone.scrollIntoView({ block: 'center' });
+  });
+  if (!box.dataset.formUrl) continue;
   const button = box.querySelector<HTMLButtonElement>('[data-newsletter-open]')!;
   const region = box.querySelector<HTMLElement>('[data-newsletter-frame-region]')!;
   const status = box.querySelector<HTMLElement>('[data-newsletter-status]')!;
@@ -55,22 +64,24 @@ const { state } = Astro.props;
    frame.setAttribute('sandbox', 'allow-forms allow-scripts allow-same-origin');
    frame.tabIndex = 0;
    const slow = window.setTimeout(() => {
-    status.textContent = 'Si el formulari encara no es mostra, obre la pàgina completa amb l’enllaç anterior.';
+    status.textContent = 'El formulari està trigant a carregar.';
    }, 12_000);
-   frame.addEventListener('load', () => { window.clearTimeout(slow); status.textContent = 'Si no veus el formulari o no funciona, utilitza l’enllaç a la pàgina completa.'; });
+   frame.addEventListener('load', () => { window.clearTimeout(slow); status.textContent = ''; });
    frame.addEventListener('error', () => {
+    const bounds = box.getBoundingClientRect();
+    const recoverFocus = box.contains(document.activeElement) && bounds.bottom > 0 && bounds.top < innerHeight;
     window.clearTimeout(slow); region.hidden = true;
     button.hidden = true;
     button.setAttribute('aria-expanded', 'false');
-    status.textContent = 'No s’ha pogut carregar el formulari aquí. Prova l’enllaç a la pàgina completa o contacta amb TRANA.';
-    direct.focus();
+    status.textContent = 'No s’ha pogut carregar el formulari aquí.';
+    if (recoverFocus) direct.focus();
    });
    frame.src = box.dataset.formUrl!;
    region.hidden = false;
    region.append(frame);
    button.setAttribute('aria-expanded', 'true');
    button.textContent = 'Vés al formulari de subscripció';
-   status.textContent = 'Carregant el formulari extern. També el pots obrir amb l’enllaç a la pàgina completa.';
+   status.textContent = 'Carregant el formulari extern.';
    // Keep focus on the trigger; normal Tab order offers the direct link and skip before the external frame.
   });
  }

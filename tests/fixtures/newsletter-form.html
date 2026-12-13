@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ca">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Formulari local de prova</title>
+ <style>
+  *{box-sizing:border-box}body{margin:16px;color:#172736;background:#fff;font:18px/1.5 sans-serif}
+  form{max-width:640px}label,input,button{display:block}input,button{max-width:100%;width:100%;font:inherit;padding:8px;margin-top:8px}
+  button{background:#172736;color:#fff;border:2px solid #172736;margin-top:24px}input{border:2px solid #172736}
+  :focus-visible{outline:4px solid #176ba3;outline-offset:4px}
+ </style>
+</head>
+<body>
+ <div id="mailpoet_form_2">
+  <h2>Prova local del butlletí</h2>
+  <form class="mailpoet_form mailpoet_form_iframe" method="post" action="/newsletter-test-double">
+   <input type="hidden" name="data[form_id]" value="2">
+   <label class="mailpoet_hp_email_label" style="display:none !important">Deixa aquest camp buit<input type="email" name="data[email]"></label>
+   <label for="fixture-email">Correu electrònic de prova</label>
+   <input id="fixture-email" name="data[form_field_fixture_email]" type="email" data-automation-id="form_email" required>
+   <button type="submit">Subscriu-me (prova local)</button>
+  </form>
+ </div>
+</body>
+</html>

@@ -7,7 +7,7 @@ import '../../styles/association-pages.css';
 import Breadcrumbs from '../pages/Breadcrumbs.astro';
 import Arrow from '../pages/Arrow.astro';
 import type { WordPressPage } from '../../lib/wordpress/index';
-import { CONTACT, mailto, type NewsletterData } from '../../lib/association-pages';
+import type { NewsletterData } from '../../lib/association-pages';
 interface Props { post: WordPressPage; data: NewsletterData; reason?: string }
 const { post, data } = Astro.props;
 const state = await checkNewsletter();
@@ -32,13 +32,6 @@ const state = await checkNewsletter();
  <div class="pg-wrap ap-sec">
   <div class="ap-notice">
    <MailPoetSignup state={state} />
-  </div>
-  <div id="newsletter-contact" tabindex="-1" style="margin-top:32px">
-   <h2 class="pg-h2">Necessites ajuda amb el butlletí?</h2>
-   <p class="ap-doc-cta">
-    <a class="pill pill-ink" href={mailto('Butlletí de TRANA')} style="min-height:52px">Escriu-nos sobre el butlletí</a>
-   </p>
-   <p class="ap-small"><a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a> · <a href={CONTACT.phoneHref}>{CONTACT.phone}</a>. El correu de contacte és una alternativa d’ajuda, no una alta automàtica al butlletí.</p>
   </div>
  </div>
 
