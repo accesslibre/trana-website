@@ -31,10 +31,7 @@ const available = !demo && !!newsletterFormUrl();
  <div class="nl-done" tabindex="-1" hidden data-nl-done>
   <h3>Demostració completada</h3>
   <p>No s’ha enviat cap dada ni cap correu i no s’ha creat cap subscripció. El correu introduït, <strong data-nl-email></strong>, només s’ha fet servir en aquesta demostració local.</p>
- </div></> : <div class="nl-done">
-  <p><a class="pill pill-ink" href="/alta-al-butlleti-de-noticies/">{available ? 'Subscriu-te al butlletí' : 'Com rebre el butlletí'}</a></p>
-  <p>info@tranandorra.org</p>
- </div>}
+ </div></> : <p class="nl-cta"><a class="pill pill-ink" href="/alta-al-butlleti-de-noticies/">{available ? 'Subscriu-te al butlletí' : 'Com rebre el butlletí'}</a></p>}
 </section>
 
 <script>

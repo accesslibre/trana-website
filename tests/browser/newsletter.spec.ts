@@ -58,6 +58,39 @@ test('opt-in, keyboard order, visible desktop/mobile controls and useful footer 
   await expect(phone).toBeFocused();
 });
 
+test('one clear primary action, 48 px targets, visible focus and no overflow before and after opening', async ({ page }) => {
+  for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 700 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto(enabled() + '/alta-al-butlleti-de-noticies/');
+    await expectNewsletterState(page, 'embed');
+    const open = page.locator('[data-newsletter-open]');
+    const direct = page.locator('[data-newsletter-direct]');
+    const help = page.locator('[data-newsletter-help]');
+    // The main action is reachable without scrolling past the header on desktop and phones.
+    const bounds = (await open.boundingBox())!;
+    expect(bounds.height).toBeGreaterThanOrEqual(48);
+    if (viewport.width >= 390) expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height);
+    expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    // Secondary while the embed button is offered; the link keeps its chevron; help is underlined text with a chevron.
+    await expect(page.locator('[data-newsletter]')).toHaveAttribute('data-ready', '');
+    expect(await direct.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
+    await expect(direct.locator('svg')).toHaveCount(1);
+    await expect(help.locator('svg')).toHaveCount(1);
+    expect(await help.locator('span').evaluate(el => getComputedStyle(el).textDecorationLine)).toBe('underline');
+    for (const control of [open, direct, help]) {
+      await control.focus();
+      const outline = await control.evaluate(el => { const s = getComputedStyle(el); return { style: s.outlineStyle, width: parseFloat(s.outlineWidth) }; });
+      expect(outline.style).not.toBe('none'); expect(outline.width).toBeGreaterThanOrEqual(3);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    await open.click();
+    await expect(page.frameLocator('main iframe').getByLabel('Correu electrònic de prova')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    const frame = (await page.locator('main iframe').boundingBox())!;
+    expect(frame.width).toBeLessThanOrEqual(641); expect(frame.height).toBeGreaterThanOrEqual(640);
+  }
+});
+
 test('frame failure recovers focus only while the visitor is still using the section', async ({ page }) => {
   const frame = await openForm(page); await showFrame(page);
   await frame.getByLabel('Correu electrònic de prova').focus();
@@ -65,6 +98,10 @@ test('frame failure recovers focus only while the visitor is still using the sec
   await expect(page.locator('[data-newsletter-direct]')).toBeFocused();
   await expect(page.locator('[data-newsletter-frame-region]')).toBeHidden();
   await expect(page.locator('[data-newsletter-open]')).toHaveAttribute('aria-expanded', 'false');
+  // The failure is announced with text and an error treatment, and the direct link becomes the main action again.
+  await expect(page.locator('[data-newsletter-status]')).toHaveAttribute('data-tone', 'error');
+  await expect(page.locator('[data-newsletter]')).not.toHaveAttribute('data-ready', '');
+  expect(await page.locator('[data-newsletter-direct]').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(23, 39, 54)');
 });
 
 test('JavaScript-disabled signup retains the direct form link and native footer jump', async ({ browser }) => {
@@ -74,6 +111,9 @@ test('JavaScript-disabled signup retains the direct form link and native footer 
     const page = await context.newPage(); await page.goto(enabled() + '/alta-al-butlleti-de-noticies/');
     await expect(page.locator('[data-newsletter-direct]')).toHaveAttribute('href', formUrl);
     await expect(page.locator('[data-newsletter-direct]')).toBeVisible();
+    // Without JavaScript the direct link is the primary action, at least 48 px tall.
+    expect(await page.locator('[data-newsletter-direct]').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(23, 39, 54)');
+    expect((await page.locator('[data-newsletter-direct]').boundingBox())!.height).toBeGreaterThanOrEqual(48);
     await expect(page.getByRole('button', { name: 'Mostra el formulari de subscripció' })).toHaveCount(0);
     await expect(page.locator('iframe')).toHaveCount(0); expect(safety.formRequests).toBe(0);
     await page.locator('[data-newsletter-help]').focus(); await page.keyboard.press('Enter');
