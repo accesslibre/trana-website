@@ -91,6 +91,60 @@ test('one clear primary action, 48 px targets, visible focus and no overflow bef
   }
 });
 
+test('opening by keyboard keeps the focused trigger visible; pointer shows the start of the form; the frame uses the narrow width', async ({ page }) => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 700 }]) {
+    await page.setViewportSize(viewport);
+    const visibleBelowHeader = async (selector: string) => page.evaluate((sel) => {
+      const el = document.querySelector<HTMLElement>(sel)!; const r = el.getBoundingClientRect();
+      const header = document.querySelector('header'); const top = header && getComputedStyle(header).position === 'fixed' ? header.getBoundingClientRect().bottom : 0;
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 20));
+      return { top: r.top, bottom: r.bottom, headerBottom: top, inner: innerHeight, covered: !(hit && (hit === el || el.contains(hit))) };
+    }, selector);
+    // Keyboard: Enter on the trigger, measured before any Tab or scroll.
+    await page.goto(enabled() + '/alta-al-butlleti-de-noticies/');
+    await expectNewsletterState(page, 'embed');
+    await page.locator('[data-newsletter-open]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.frameLocator('main iframe').getByLabel('Correu electrònic de prova')).toBeVisible();
+    const trigger = await visibleBelowHeader('[data-newsletter-open]');
+    expect(trigger.top).toBeGreaterThanOrEqual(trigger.headerBottom); expect(trigger.bottom).toBeLessThanOrEqual(trigger.inner); expect(trigger.covered).toBe(false);
+    await expect(page.locator('[data-newsletter-open]')).toBeFocused();
+    await expect(page.locator('[data-newsletter-open]')).toHaveText('Vés al formulari de subscripció');
+    // Second activation goes to the form.
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main iframe')).toBeFocused();
+    const form = await visibleBelowHeader('main iframe');
+    expect(form.top).toBeGreaterThanOrEqual(form.headerBottom - 1); expect(form.top).toBeLessThan(form.inner / 2);
+    // Pointer or touch: the form start is visible and not covered by the header.
+    await page.goto(enabled() + '/alta-al-butlleti-de-noticies/');
+    await page.locator('[data-newsletter-open]').click();
+    await expect(page.frameLocator('main iframe').getByLabel('Correu electrònic de prova')).toBeVisible();
+    await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    const pointer = await visibleBelowHeader('[data-newsletter-frame-region]');
+    expect(pointer.top).toBeGreaterThanOrEqual(pointer.headerBottom - 1); expect(pointer.top).toBeLessThan(pointer.inner / 2);
+    // Narrow screens: the region is full width, so the frame is not squeezed by nested margins.
+    const widths = await page.evaluate(() => ({ region: document.querySelector('[data-newsletter-frame-region]')!.getBoundingClientRect().width, frame: document.querySelector('main iframe')!.getBoundingClientRect().width, inner: innerWidth }));
+    expect(widths.region).toBeGreaterThanOrEqual(widths.inner - 1); expect(widths.frame).toBeGreaterThanOrEqual(widths.inner - 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  }
+});
+
+test('the direct link names its action, also without JavaScript', async ({ page, browser }) => {
+  await page.goto(enabled() + '/alta-al-butlleti-de-noticies/');
+  await expect(page.locator('[data-newsletter-direct]')).toHaveText('Obre el formulari en una pàgina completa');
+  await expect(page.locator('#nls-direct-hint')).toContainText('utilitza la pàgina completa');
+  await expect(page.locator('main')).not.toContainText('L’alta són tres passos');
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await context.newPage();
+  await plain.goto(enabled() + '/alta-al-butlleti-de-noticies/');
+  await expect(plain.locator('[data-newsletter-direct]')).toHaveText('Obre el formulari en una pàgina completa');
+  await context.close();
+  await page.goto(enabled() + '/alta-al-butlleti-de-noticies/');
+  const card = page.locator('a[href="/alta-soci/"]');
+  await expect(card).toContainText('Mira com associar-te');
+  await expect(card).not.toContainText(/Més informació|voluntari/i);
+});
+
 test('frame failure recovers focus only while the visitor is still using the section', async ({ page }) => {
   const frame = await openForm(page); await showFrame(page);
   await frame.getByLabel('Correu electrònic de prova').focus();
