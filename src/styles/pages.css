@@ -20,7 +20,7 @@
 .pg-crumbs li{display:flex;align-items:center}
 .pg-crumbs li+li::before{content:'';width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 12px 0 8px}
 .pg-crumbs a{display:inline-block;padding:6px 0;color:var(--ink)}
-.pg-crumbs [aria-current]{color:var(--muted)}
+.pg-crumbs li>span{color:var(--muted)}
 
 /* Small shared bits */
 .pg-eyebrow{display:inline-flex;align-items:center;gap:10px;font:600 15px/1.3 Poppins,sans-serif;color:var(--ink);margin-bottom:14px}
