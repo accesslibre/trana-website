@@ -129,16 +129,20 @@ test('opening by keyboard keeps the focused trigger visible; pointer shows the s
   }
 });
 
-test('the direct link names its action, also without JavaScript', async ({ page, browser }) => {
+test('the direct link names its action, also without JavaScript', async ({ page, browser }, info) => {
   await page.goto(enabled() + '/alta-al-butlleti-de-noticies/');
   await expect(page.locator('[data-newsletter-direct]')).toHaveText('Obre el formulari en una pàgina completa');
   await expect(page.locator('#nls-direct-hint')).toContainText('utilitza la pàgina completa');
   await expect(page.locator('main')).not.toContainText('L’alta són tres passos');
   const context = await browser.newContext({ javaScriptEnabled: false });
-  const plain = await context.newPage();
-  await plain.goto(enabled() + '/alta-al-butlleti-de-noticies/');
-  await expect(plain.locator('[data-newsletter-direct]')).toHaveText('Obre el formulari en una pàgina completa');
-  await context.close();
+  try {
+    const safety = await installNewsletterGuard(context);
+    const plain = await context.newPage();
+    await plain.goto(enabled() + '/alta-al-butlleti-de-noticies/');
+    await expect(plain.locator('[data-newsletter-direct]')).toHaveText('Obre el formulari en una pàgina completa');
+    expect(safety.writes, 'No writes from the additional no-JavaScript context').toEqual([]);
+    await info.attach('newsletter-network-safety-no-javascript', { body: Buffer.from(JSON.stringify(safety)), contentType: 'application/json' });
+  } finally { await context.close(); }
   await page.goto(enabled() + '/alta-al-butlleti-de-noticies/');
   const card = page.locator('a[href="/alta-soci/"]');
   await expect(card).toContainText('Mira com associar-te');
