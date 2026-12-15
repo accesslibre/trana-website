@@ -129,5 +129,8 @@ test('shared navigation and 404 exits resolve to existing local routes', async (
     expect(response.status(), path).toBe(200);
   }
   await expect(page.locator('header.site-header a[href^="https://www.tranandorra.org/"], footer.site-footer a[href^="https://www.tranandorra.org/"]')).toHaveCount(0);
+  const contactLinks = page.locator('header.site-header nav.main-nav a', { hasText: 'Contacta amb TRANA' });
+  await expect(contactLinks).toHaveCount(2);
+  expect(await contactLinks.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')))).toEqual(['/contactans/', '/contactans/']);
   await expect(page.locator('.nf')).not.toContainText('segurament encara existeix');
 });
