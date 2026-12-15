@@ -1,0 +1,150 @@
+---
+// MailPoet owns the real signup; Astro provides the explanation, an opt-in embed and a direct handoff.
+// The frame itself is another origin: this component styles only what TRANA renders around it.
+import type { NewsletterState } from '../../lib/newsletter';
+import Arrow from '../pages/Arrow.astro';
+interface Props { state: NewsletterState }
+const { state } = Astro.props;
+const steps = [
+ 'Escriu el teu correu al formulari oficial.',
+ 'Obre el correu de confirmació. Mira també el correu brossa.',
+ 'Prem l’enllaç del correu. Sense aquest pas, l’alta no queda feta.',
+];
+---
+<section class="nls" aria-labelledby="newsletter-title" data-newsletter data-newsletter-state={state.kind} data-form-url={state.kind === 'embed' ? state.url : undefined}>
+ {state.kind === 'disabled' ? <div class="nls-card nls-off">
+  <div class="nls-main">
+   <h2 id="newsletter-title">La subscripció des del web encara no està activada</h2>
+   <p>Pots consultar les notícies o contactar amb TRANA per saber com rebre les novetats.</p>
+  </div>
+  <div class="nls-act">
+   <a class="pill pill-ink nls-big" href="/noticies/">Consulta les notícies</a>
+  </div>
+  <p class="nls-help"><strong>Necessites ajuda?</strong><a class="pg-arrow" href="#contacte" data-newsletter-help><span>Ves al contacte de TRANA, al peu de pàgina</span><Arrow /></a></p>
+ </div> : <div class="nls-card">
+  <div class="nls-main">
+   <h2 id="newsletter-title">Rep el butlletí de TRANA</h2>
+  </div>
+  <ol class="nls-steps" aria-label="Passos de l’alta">{steps.map((step) => <li>{step}</li>)}</ol>
+  <div class="nls-act">
+   {state.kind === 'embed'
+    ? <button class="pill pill-ink nls-big" type="button" hidden data-newsletter-open aria-expanded="false" aria-controls="newsletter-frame-region">Mostra el formulari de subscripció</button>
+    : state.kind === 'unavailable'
+    ? <p class="nls-warn" role="note"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><path d="M12 7v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="16.8" r="1.4" fill="currentColor"/></svg><span>No s’ha pogut comprovar el formulari en preparar aquesta pàgina. Pots provar d’obrir el formulari oficial o contactar amb TRANA.</span></p>
+    : <p class="nls-fine">Per completar l’alta, obre el formulari oficial en la seva pròpia pàgina.</p>}
+   {state.kind === 'embed' && <p class="nls-fine">Es carrega des del web de TRANA només quan el mostres.</p>}
+   {state.kind === 'embed' && <p role="status" aria-live="polite" class="nls-status" data-newsletter-status></p>}
+   <p class="nls-fine" id="nls-direct-hint">Si el formulari no es veu bé o no funciona amb el teu navegador o la teva tecnologia de suport, utilitza la pàgina completa.</p>
+   <a class="pill nls-direct" data-newsletter-direct href={state.url} rel="noreferrer" aria-describedby="nls-direct-hint"><span>Obre el formulari en una pàgina completa</span><Arrow /></a>
+  </div>
+  <p class="nls-help"><strong>Necessites ajuda?</strong><a class="pg-arrow" href="#contacte" data-newsletter-help><span>Ves al contacte de TRANA, al peu de pàgina</span><Arrow /></a></p>
+  <p class="nls-privacy"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="2"/></svg><span>MailPoet gestiona les dades al web de TRANA. L’alta és només per al butlletí: no et fa soci. El formulari extern pot carregar recursos d’altres serveis. Si ja reps el butlletí, gestiona l’alta amb els enllaços dels correus.</span></p>
+ </div>}
+ {state.kind === 'embed' && <div class="nls-region" id="newsletter-frame-region" hidden data-newsletter-frame-region>
+  <p class="nls-region-note">Formulari extern, gestionat per MailPoet.</p>
+ </div>}
+</section>
+
+<style>
+ .nls{margin-bottom:4px}
+ .nls-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'main act' 'steps act' 'priv help';gap:28px 48px;align-items:start;background:var(--sun-soft);border-radius:24px;padding:40px 44px 32px}
+ .nls-main{grid-area:main}
+ .nls-act{grid-area:act}
+ .nls-main h2{font-size:clamp(26px,2.6vw,32px);line-height:1.2;margin-bottom:0}
+ .nls-steps{grid-area:steps;list-style:none;counter-reset:step;display:grid;gap:14px;margin:0;padding:0}
+ .nls-steps li{counter-increment:step;display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;align-items:start;font-size:18px;line-height:1.5}
+ .nls-steps li::before{content:counter(step);width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:700 18px Poppins,sans-serif}
+ .nls-act{background:#fff;border-radius:18px;padding:28px;display:grid;gap:14px;justify-items:start}
+ .nls-act>p,.nls-act>a{margin:0}
+ .nls .pill{transition:none;min-height:52px;text-align:center;white-space:normal;padding-block:10px}
+ .nls-big{width:100%}
+ .nls-fine{font-size:17px;line-height:1.5;color:var(--muted)}
+ .nls-direct{gap:12px;font-size:15.5px}
+ /* Secondary while the embed button is offered; the primary action otherwise (no JavaScript, handoff, unavailable). */
+ .nls[data-ready] .nls-direct{background:#fff}
+ .nls[data-ready] .nls-direct:hover{background:var(--ink);color:#fff}
+ .nls:not([data-ready]) a.nls-direct{background:var(--ink);color:#fff}
+ .nls:not([data-ready]) a.nls-direct:hover{background:#000}
+ .nls-help{grid-area:help;display:grid;gap:2px;margin:0;font-size:17px}
+ .nls-privacy{grid-area:priv}
+ .nls-card>.nls-privacy,.nls-card>.nls-help{padding-top:22px;border-top:2px solid rgba(23,39,54,.14)}
+ .nls-help .pg-arrow svg{transform:rotate(90deg)}
+ .nls-help .pg-arrow:hover svg{transform:rotate(90deg) translateX(3px)}
+ .nls-privacy{display:flex;gap:12px;align-items:flex-start;margin:0;font-size:16.5px;line-height:1.5;color:var(--muted)}
+ .nls-privacy svg{flex-shrink:0;margin-top:1px;color:var(--ink)}
+ .nls-warn{display:flex;gap:12px;align-items:flex-start;font-size:17px;line-height:1.5;color:#8c1d16;background:#fdeceb;border-left:4px solid #b3261e;border-radius:8px;padding:12px 14px}
+ .nls-warn svg{flex-shrink:0;margin-top:2px;color:#b3261e}
+ .nls-status{font-size:17px;line-height:1.5;color:var(--ink)}
+ .nls-status:empty{display:none}
+ .nls-status[data-tone=error]{display:flex;gap:10px;align-items:flex-start;color:#8c1d16;background:#fdeceb;border-left:4px solid #b3261e;border-radius:8px;padding:10px 14px}
+ .nls-status[data-tone=error]::before{content:'';flex:none;width:22px;height:22px;margin-top:2px;background:#b3261e;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.2 5h2.4v7h-2.4V7Zm1.2 8.8a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.2 5h2.4v7h-2.4V7Zm1.2 8.8a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z'/%3E%3C/svg%3E") center/contain no-repeat}
+ .nls-region{scroll-margin-top:96px;margin-top:20px;background:#fff;border:2px solid var(--line);border-radius:20px;padding:20px 20px 24px}
+ .nls-region-note{font:600 15px/1.3 Poppins,sans-serif;color:var(--muted);margin:0 0 12px;max-width:640px;margin-inline:auto}
+ .nls-region :global(iframe){display:block;width:100%;max-width:640px;margin-inline:auto;height:46rem;border:0;background:#fff;border-radius:12px}
+ .nls-off{grid-template-areas:'main act' 'help help'}
+ .nls-off .nls-act{align-self:center}
+ @media (max-width:959px){.nls-off{grid-template-areas:'main' 'act' 'help'}}
+ @media (max-width:959px){
+  .nls-card{grid-template-columns:minmax(0,1fr);grid-template-areas:'main' 'act' 'steps' 'help' 'priv';padding:28px 20px 24px;gap:24px}
+  .nls-card>.nls-privacy{border-top:0;padding-top:0}
+  .nls-act{padding:22px 18px}
+  .nls-region{margin-inline:calc(-1 * var(--gutter));border-inline:0;border-radius:0;padding:14px 0 18px}
+  .nls-region-note{padding-inline:16px}
+  .nls-region :global(iframe){height:48rem}
+ }
+</style>
+
+<script>
+ for (const box of document.querySelectorAll<HTMLElement>('[data-newsletter]')) {
+  box.querySelector<HTMLAnchorElement>('[data-newsletter-help]')!.addEventListener('click', (event) => {
+   const phone = document.querySelector<HTMLAnchorElement>('#contacte a[href^="tel:"]');
+   if (!phone) return; // The native fragment link remains the fallback.
+   event.preventDefault();
+   history.pushState(null, '', '#contacte');
+   phone.focus();
+   phone.scrollIntoView({ block: 'center' });
+  });
+  if (!box.dataset.formUrl) continue;
+  const button = box.querySelector<HTMLButtonElement>('[data-newsletter-open]')!;
+  const region = box.querySelector<HTMLElement>('[data-newsletter-frame-region]')!;
+  const status = box.querySelector<HTMLElement>('[data-newsletter-status]')!;
+  const direct = box.querySelector<HTMLAnchorElement>('[data-newsletter-direct]')!;
+  let frame: HTMLIFrameElement | undefined;
+  button.hidden = false;
+  box.setAttribute('data-ready', '');
+  button.addEventListener('click', (event) => {
+   if (frame) { region.scrollIntoView({ block: 'start' }); frame.focus({ preventScroll: true }); return; }
+   frame = document.createElement('iframe');
+   frame.title = 'Formulari oficial de subscripció al butlletí de TRANA, gestionat per MailPoet';
+   frame.referrerPolicy = 'no-referrer';
+   frame.setAttribute('sandbox', 'allow-forms allow-scripts allow-same-origin');
+   frame.tabIndex = 0;
+   const slow = window.setTimeout(() => {
+    status.textContent = 'El formulari està trigant a carregar.';
+   }, 12_000);
+   frame.addEventListener('load', () => { window.clearTimeout(slow); status.textContent = ''; status.removeAttribute('data-tone'); });
+   frame.addEventListener('error', () => {
+    const bounds = box.getBoundingClientRect();
+    const recoverFocus = box.contains(document.activeElement) && bounds.bottom > 0 && bounds.top < innerHeight;
+    window.clearTimeout(slow); region.hidden = true;
+    button.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    box.removeAttribute('data-ready'); // The direct link becomes the main action again.
+    status.setAttribute('data-tone', 'error');
+    status.textContent = 'No s’ha pogut carregar el formulari aquí.';
+    if (recoverFocus) direct.focus();
+   });
+   frame.src = box.dataset.formUrl!;
+   region.hidden = false;
+   region.append(frame);
+   button.setAttribute('aria-expanded', 'true');
+   button.textContent = 'Vés al formulari de subscripció';
+   status.removeAttribute('data-tone');
+   status.textContent = 'Carregant el formulari extern.';
+   // Pointer and touch: show the start of the form. Keyboard: the trigger (and its focus ring) stays where it is;
+   // pressing it again, now «Vés al formulari de subscripció», moves to the form.
+   if (event.detail > 0) region.scrollIntoView({ block: 'start' });
+   // Keep focus on the trigger; normal Tab order offers the direct link and skip before the external frame.
+  });
+ }
+</script>

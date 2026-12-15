@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, newsletterCases, expectNewsletterState } from './newsletter-safety';
 import { assertContentRoutes, contentRoutes, pageMigration } from '../../src/pages/_migration';
 import type { WordPressPage, WordPressPost } from '../../src/lib/wordpress/index';
 
@@ -47,7 +47,7 @@ test('real news uses the approved list, original article links and real paginati
   expect(hrefs.every((href) => href.startsWith('/') && !href.startsWith('/disseny/'))).toBe(true);
   await expect(page.locator('.nw-search')).toHaveAttribute('action', '/cerca/');
   await expect(page.locator('.nl form')).toHaveCount(0);
-  await expect(page.locator('.nl a')).toHaveAttribute('href', /^mailto:/);
+  await expect(page.locator('.nl a')).toHaveAttribute('href', '/alta-al-butlleti-de-noticies/');
   await page.locator('a[rel="next"]').click();
   await expect(page).toHaveURL(/\/noticies\/2\/$/);
   await expect(page.locator('.nw-feature')).toHaveCount(0);
@@ -70,24 +70,28 @@ test('EM-LINE uses ArticlePage at its original permalink and preserves related l
   await expect(page.locator('main a[href^="/disseny/"]')).toHaveCount(0);
 });
 
-test('published page paths use real content and pending form routes stay honest', async ({ page }) => {
-  await page.goto('/avis-legal-i-politica-de-privacitat/', { waitUntil: 'domcontentloaded' });
+for (const newsletter of newsletterCases) test(`published paths preserve content and newsletter state: ${newsletter.mode}`, async ({ page }) => {
+  const visit = (path: string) => page.goto(newsletter.url + path, { waitUntil: 'domcontentloaded' });
+  await visit('/avis-legal-i-politica-de-privacitat/');
   await expect(page.locator('main h1')).toBeVisible();
   await expect(page.locator('main article')).toContainText(/TRANA/i);
   await expect(page.locator('[data-page-presentation]')).toHaveAttribute('data-page-presentation', 'association');
   await expect(page.locator('.ar-meta')).toHaveCount(0);
-  await page.goto('/que-es-lem/', { waitUntil: 'domcontentloaded' });
+  await visit('/que-es-lem/');
   await expect(page.locator('main aside').filter({ hasText: /vídeo/i })).toContainText(/encara no/i);
   await expect(page.locator('main aside a[href^="https://www.youtube.com/"]')).toHaveCount(1);
-  for (const path of ['/alta-soci/', '/alta-al-butlleti-de-noticies/', '/trana-home/', '/imatges/', '/borrador-automatico-2/']) {
-    const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
+  for (const path of ['/alta-soci/', '/trana-home/', '/imatges/', '/borrador-automatico-2/']) {
+    const response = await visit(path);
     expect(response?.status(), path).toBe(200);
     await expect(page.locator('main form')).toHaveCount(0);
     await expect(page.locator('main')).toContainText(/encara|pendent|no té contingut/i);
     expect(await page.locator('main a[href="/contactans/"], main a[href^="tel:"], main a[href^="mailto:"]').count()).toBeGreaterThan(0);
     await expect(page.locator('main')).not.toContainText(/\[\/?(?:et_pb_|wpforms)/);
   }
-  await page.goto('/alta-soci/', { waitUntil: 'domcontentloaded' });
+  await visit('/alta-al-butlleti-de-noticies/');
+  await expectNewsletterState(page, newsletter.state);
+  await expect(page.locator('main')).not.toContainText(/\[\/?(?:et_pb_|wpforms)/);
+  await visit('/alta-soci/');
   await page.getByText('Protecció de dades: text original del formulari', { exact: true }).click();
   await expect(page.locator('main a[href="/avis-legal-i-politica-de-privacitat/"]')).toBeVisible();
 });

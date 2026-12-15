@@ -545,6 +545,7 @@
 .nl-form{display:grid;gap:14px}
 .nl-form .pill{justify-self:start;min-height:52px}
 .nl-done{background:#fff;border-radius:16px;padding:22px 24px}
+.nl-cta{margin:0}.nl-cta .pill{min-height:52px;padding-inline:28px}
 .nl-done h3{font-size:22px;margin-bottom:6px}
 
 /* ============ 9 · Article ============ */
